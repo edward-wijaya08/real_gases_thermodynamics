@@ -1,4 +1,4 @@
-*Real_Gases_Thermodynamics* is a project made to showcase how Julia can be used in running thermodynamics calculations. Here the calculations using the following equations of states:
+***Real_Gases_Thermodynamics*** is a project made to showcase how Julia can be used in running thermodynamics calculations. Here the calculations using the following equations of states:
 1. Ideal Gas Law
 2. Van der Waals Equation
 3. Virial Equation
