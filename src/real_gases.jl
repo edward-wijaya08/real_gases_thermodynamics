@@ -1,7 +1,7 @@
 using Polynomials
 using CairoMakie
-using CoolProp, Unitful
-import Clapeyron as Clp
+using CoolProp
+using Unitful
 using Printf
 using DataFrames
 
@@ -156,15 +156,55 @@ function peng_robinson(gas::AbstractString, P, V, T, n::Float64=1.0)
     return Z
 end
 
-#P = 5.0u"MPa" |> u"Pa"
+function virial(gas::AbstractString, P, V, T, n::Float64=1.0)
+    println("\n\e[1mVirial Equation Properties for $gas: \e[0m \n")
+    n = n * u"mol" # mol
+
+    if P === nothing
+        Dm = n / V |> u"mol / m^3"
+        B_virial = PropsSI("BVIRIAL", "T", ustrip(T), "Dmolar", ustrip(Dm), gas) * u"m^3 / mol" |> u"L / mol"
+        C_virial = PropsSI("CVIRIAL", "T", ustrip(T), "Dmolar", ustrip(Dm), gas) * u"m^6 / mol^2" |> u"L ^ 2 / mol^2"
+        Vm = V / n
+        P = (R * T) / Vm * (1 + B_virial/Vm + C_virial/Vm^2)
+
+        @printf("Second Virial Coefficient (B): %.3f \nThird Virial Coefficient (C): %.3f \n", B_virial, C_virial)
+    elseif V === nothing
+        B = PropsSI("BVIRIAL", "T", ustrip(T), "P", ustrip(P), gas)
+        C = PropsSI("CVIRIAL", "T", ustrip(T), "P", ustrip(P), gas)
+        coeffs = [
+            ustrip(P / (R * T)),
+            ustrip(-1),
+            ustrip(- B),
+            ustrip(- C)
+        ]
+        println("\nPolynomial Coefficients: ", coeffs)
+        p = Polynomial(reverse(coeffs))
+        r = roots(p)
+        println("\nPolynomial Roots: ", r)
+        Vm = [real(z) for z in r if abs(imag(z)) < 1e-12 && real(z) > ustrip(0)] * u"L / mol"
+        @printf("Molar Volume (Vm): %.3f \n", Vm[1])
+        V = Vm[1] * n
+    end
+    @printf("\nPressure (P): %.3f \nVolume (V): %.3f \nTemperature (T): %.3f \nMoles (n): %.3f \n", P |> u"MPa", V, T, n)
+
+    Z = (P * V) / (n * R * T)
+    @printf("\nCompressibility Factor (Z): %.3f\n", Z)
+    return Z
+    
+end
+
+P = 5.0u"MPa" |> u"Pa"
 #V = 1e-3u"m^3" |> u"L"
-V = 22.500u"L"
-#T = 400.0u"°C" |> u"K"
+#V = 22.500u"L"
+T = 400.0u"°C" |> u"K"
 n = 20.0
 
 gas = "Methane"
 
-T = [25.0, 50.0, 100.0, 200.0, 400.0, 800.0]
+peng_robinson(gas, nothing, V, T, n)
+virial(gas, nothing, V, T, n)
+
+#T = [25.0, 50.0, 100.0, 200.0, 400.0, 800.0]
 
 Zs_ideal = []
 Zs_vdw = []
